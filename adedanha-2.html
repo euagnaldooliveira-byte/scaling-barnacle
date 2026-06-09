@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Adedanha!</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --card: #16213e;
+    --accent: #e94560;
+    --accent2: #f5a623;
+    --green: #0f9b58;
+    --text: #f0f0f0;
+    --muted: #8888aa;
+    --radius: 16px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100dvh; overflow-x: hidden; }
+
+  .screen { display: none; flex-direction: column; min-height: 100dvh; padding: 20px 16px; }
+  .screen.active { display: flex; }
+
+  h1 { font-size: 2.8rem; font-weight: 900; letter-spacing: -2px; color: var(--accent); text-align: center; line-height: 1; }
+  h1 span { color: var(--accent2); }
+  h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 12px; }
+  .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 16px; }
+
+  .btn { display: block; width: 100%; padding: 16px; border: none; border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform .1s, opacity .1s; text-align: center; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid #333; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-sm { padding: 10px 16px; width: auto; font-size: .85rem; border-radius: 10px; }
+  .btn + .btn { margin-top: 10px; }
+
+  input { background: var(--surface); border: 1.5px solid #333; border-radius: 12px; color: var(--text); font-size: 1rem; padding: 14px 16px; width: 100%; outline: none; font-family: var(--font); transition: border-color .2s; }
+  input:focus { border-color: var(--accent); }
+  label { font-size: .85rem; color: var(--muted); display: block; margin-bottom: 6px; margin-top: 14px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; border: 1px solid #222; }
+  .divider { border: none; border-top: 1px solid #222; margin: 16px 0; }
+  .flex-gap { display: flex; gap: 8px; }
+  .flex-gap input { flex: 1; }
+
+  /* STATUS DOT */
+  .conn-status { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); margin-bottom: 16px; }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex-shrink: 0; }
+  .conn-dot.ok { background: var(--green); }
+  .conn-dot.connecting { background: var(--accent2); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+  /* HOME */
+  #screen-home { justify-content: center; gap: 10px; }
+  .logo-wrap { text-align: center; margin-bottom: 32px; }
+  .logo-sub { color: var(--muted); font-size: .85rem; margin-top: 8px; }
+
+  /* ROOM CODE */
+  .room-code { font-size: 2.4rem; font-weight: 900; letter-spacing: 6px; color: var(--accent2); text-align: center; background: var(--surface); border-radius: 14px; padding: 16px; margin: 12px 0; }
+  .player-list { list-style: none; }
+  .player-list li { padding: 10px 14px; background: var(--surface); border-radius: 10px; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .player-list li .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .player-list li.me .dot { background: var(--accent2); }
+  .host-badge { font-size: .7rem; background: var(--accent); color: #fff; border-radius: 6px; padding: 2px 7px; margin-left: auto; }
+
+  /* CONFIG */
+  .cat-list { list-style: none; margin-bottom: 10px; }
+  .cat-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-radius: 10px; margin-bottom: 6px; font-size: .95rem; }
+  .cat-item button { background: none; border: none; color: var(--accent); font-size: 1.1rem; cursor: pointer; margin-left: auto; padding: 2px 6px; }
+  .pts-toggle { display: flex; gap: 8px; margin-top: 6px; }
+  .pts-btn { flex: 1; padding: 12px; border-radius: 12px; border: 2px solid #333; background: var(--surface); color: var(--muted); font-size: 1rem; font-weight: 700; cursor: pointer; transition: all .2s; }
+  .pts-btn.selected { border-color: var(--accent2); color: var(--accent2); background: #1f1a0a; }
+
+  /* GAME */
+  #screen-game { padding: 12px 14px; }
+  .game-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .letter-badge { font-size: 3rem; font-weight: 900; color: var(--accent); line-height: 1; }
+  .round-info { font-size: .8rem; color: var(--muted); text-align: right; }
+  .round-info strong { color: var(--text); display: block; font-size: 1rem; }
+  .timer-bar-wrap { background: var(--surface); border-radius: 100px; height: 6px; margin-bottom: 16px; overflow: hidden; }
+  .timer-bar { height: 100%; background: var(--accent); border-radius: 100px; transition: width .5s linear, background .5s; }
+  .answers-list { list-style: none; flex: 1; overflow-y: auto; padding-bottom: 90px; }
+  .answer-item { background: var(--card); border-radius: 14px; padding: 14px 14px 10px; margin-bottom: 10px; border: 1px solid #222; }
+  .answer-item .cat-name { font-size: .75rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .answer-item input { font-size: 1rem; padding: 10px 14px; border-radius: 10px; }
+  .stop-btn-wrap { position: fixed; bottom: 0; left: 0; right: 0; padding: 14px 16px; background: linear-gradient(transparent, var(--bg) 40%); }
+
+  /* PONTUAÇÃO */
+  #screen-pontuacao { padding: 14px 14px; }
+  .pts-section { margin-bottom: 20px; }
+  .pts-section-title { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; padding: 0 2px; }
+  .pts-cat-block { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 10px; border: 1px solid #222; }
+  .pts-cat-name { font-size: .8rem; color: var(--accent2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; font-weight: 700; }
+  .pts-player-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1a1a2e; }
+  .pts-player-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .pts-player-name { font-size: .85rem; font-weight: 600; width: 80px; flex-shrink: 0; color: var(--muted); }
+  .pts-player-name.me { color: var(--accent2); }
+  .pts-answer-text { flex: 1; font-size: .95rem; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pts-answer-text.empty { color: #444; font-style: italic; font-size: .85rem; }
+  .pts-input-wrap { display: flex; gap: 4px; flex-shrink: 0; }
+  .pts-chip { padding: 7px 11px; border-radius: 8px; border: 1.5px solid #333; background: var(--surface); color: var(--muted); font-size: .9rem; font-weight: 700; cursor: pointer; transition: all .15s; }
+  .pts-chip.active-0 { border-color: var(--accent); color: var(--accent); background: #1f0a0e; }
+  .pts-chip.active-5 { border-color: var(--accent2); color: var(--accent2); background: #1f1a0a; }
+  .pts-chip.active-10 { border-color: var(--green); color: #fff; background: var(--green); }
+  .confirm-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 14px 16px; background: linear-gradient(transparent, var(--bg) 40%); }
+
+  /* AGUARDANDO */
+  .waiting-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; }
+  .spinner { display: inline-block; width: 36px; height: 36px; border: 3px solid #333; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* PLACAR */
+  .score-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--card); border-radius: 14px; margin-bottom: 8px; border: 1px solid #222; }
+  .score-rank { font-size: 1.4rem; font-weight: 900; width: 32px; text-align: center; }
+  .score-name { flex: 1; font-weight: 700; font-size: 1rem; }
+  .score-pts { font-size: 1.2rem; font-weight: 900; color: var(--accent2); }
+  .score-pts span { font-size: .75rem; color: var(--muted); font-weight: 400; }
+  .score-item.first { background: #1a1500; border-color: var(--accent2); }
+  .winner-banner { text-align: center; padding: 20px 10px; }
+  .winner-banner .trophy { font-size: 3rem; margin-bottom: 8px; }
+  .winner-banner h2 { font-size: 1.5rem; color: var(--accent2); }
+  .winner-banner p { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+
+  /* TOAST */
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--surface); color: var(--text); padding: 12px 20px; border-radius: 100px; font-size: .9rem; font-weight: 600; box-shadow: 0 4px 20px rgba(0,0,0,.5); z-index: 999; border: 1px solid #444; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="logo-wrap">
+    <h1>Ade<span>da</span>nha</h1>
+    <p class="logo-sub">Multiplayer · até 8 jogadores</p>
+  </div>
+  <label>Seu nome</label>
+  <input id="input-name" type="text" placeholder="Como você quer ser chamado?" maxlength="20" autocomplete="off">
+  <div style="margin-top:24px;">
+    <button class="btn btn-primary" onclick="criarSala()">🎲 Criar sala</button>
+    <button class="btn btn-secondary" onclick="irParaEntrar()">🔗 Entrar numa sala</button>
+  </div>
+</div>
+
+<!-- ENTRAR -->
+<div class="screen" id="screen-entrar">
+  <h2>Entrar na sala</h2>
+  <div class="conn-status"><div class="conn-dot connecting" id="dot-entrar"></div><span id="txt-entrar">Conectando...</span></div>
+  <label>Código da sala</label>
+  <input id="input-codigo" type="text" placeholder="Ex: ABCD" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px;font-size:1.3rem;font-weight:700;">
+  <button class="btn btn-primary" style="margin-top:16px;" onclick="entrarSala()">Entrar →</button>
+  <button class="btn btn-secondary" style="margin-top:8px;" onclick="voltarHome()">← Voltar</button>
+</div>
+
+<!-- LOBBY -->
+<div class="screen" id="screen-lobby">
+  <h2>Sala criada!</h2>
+  <div class="conn-status"><div class="conn-dot connecting" id="dot-lobby"></div><span id="txt-lobby">Conectando...</span></div>
+  <p style="color:var(--muted);font-size:.85rem;">Compartilhe o código com os outros jogadores</p>
+  <div class="room-code" id="display-codigo" onclick="copiarCodigo()">----</div>
+  <p style="color:var(--muted);font-size:.78rem;text-align:center;margin-bottom:16px;">Toque no código para copiar</p>
+  <h2>Jogadores (<span id="count-jogadores">1</span>)</h2>
+  <ul class="player-list" id="lista-jogadores-lobby"></ul>
+  <hr class="divider">
+  <h2>Categorias</h2>
+  <ul class="cat-list" id="lista-cats"></ul>
+  <div class="flex-gap" style="margin-bottom:10px;">
+    <input id="input-nova-cat" placeholder="Nova categoria..." maxlength="30" autocomplete="off">
+    <button class="btn btn-sm btn-secondary" onclick="adicionarCategoria()">+</button>
+  </div>
+  <label>Rodadas</label>
+  <div class="pts-toggle">
+    <button class="pts-btn selected" id="btn-r1" onclick="selecionarRodadas(1)">1</button>
+    <button class="pts-btn" id="btn-r3" onclick="selecionarRodadas(3)">3</button>
+    <button class="pts-btn" id="btn-r5" onclick="selecionarRodadas(5)">5</button>
+  </div>
+  <button class="btn btn-green" style="margin-top:24px;" onclick="iniciarJogo()">▶ Iniciar jogo</button>
+  <div style="height:20px;"></div>
+</div>
+
+<!-- AGUARDANDO (GUEST) -->
+<div class="screen" id="screen-aguardando">
+  <div class="waiting-screen">
+    <div class="spinner"></div>
+    <h2>Aguardando o host...</h2>
+    <p style="color:var(--muted);font-size:.9rem;" id="txt-aguardando">Conectado. O jogo vai começar em breve.</p>
+    <ul class="player-list" id="lista-jogadores-guest" style="width:100%;max-width:320px;margin-top:8px;"></ul>
+  </div>
+</div>
+
+<!-- JOGO -->
+<div class="screen" id="screen-game">
+  <div class="game-header">
+    <div>
+      <div style="font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">Letra</div>
+      <div class="letter-badge" id="game-letra">?</div>
+    </div>
+    <div class="round-info">
+      <span style="font-size:.75rem;color:var(--muted);">Rodada</span>
+      <strong id="game-rodada">1/1</strong>
+      <div id="game-timer-txt" style="font-size:1.2rem;font-weight:900;color:var(--accent2);">--</div>
+    </div>
+  </div>
+  <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar" style="width:100%"></div></div>
+  <ul class="answers-list" id="answers-list"></ul>
+  <div class="stop-btn-wrap">
+    <button class="btn btn-primary" id="btn-stop" onclick="euTerminei()">✋ STOP!</button>
+  </div>
+</div>
+
+<!-- PONTUAÇÃO -->
+<div class="screen" id="screen-pontuacao">
+  <h2>Dar pontuação</h2>
+  <p class="subtitle">0 = inválido · 5 = repetido · 10 = único</p>
+  <div style="flex:1;overflow-y:auto;padding-bottom:90px;" id="pontuacao-content"></div>
+  <div class="confirm-bar">
+    <button class="btn btn-green" id="btn-confirmar-pts" onclick="confirmarPontuacao()">Confirmar pontuação →</button>
+  </div>
+  <div id="waiting-pts" style="display:none;" class="waiting-screen" style="padding-bottom:20px;">
+    <div class="spinner"></div>
+    <p style="color:var(--muted);">Aguardando outros jogadores...</p>
+  </div>
+</div>
+
+<!-- PLACAR -->
+<div class="screen" id="screen-score">
+  <div id="winner-area"></div>
+  <h2 id="score-title">Placar</h2>
+  <div id="score-list"></div>
+  <hr class="divider">
+  <div id="score-actions"></div>
+  <div style="height:16px;"></div>
+</div>
+
+<script>
+// ============================================================
+// ESTADO
+// ============================================================
+let peer = null, myId = '', myName = '', isHost = false;
+let hostConn = null, guestConns = [];
+let roomCode = '';
+let jogadores = [];
+let config = { categorias: ['Nome','Animal','Fruta','País','Objeto','Cor'], rodadas: 3 };
+let currentRound = 0, currentLetra = '';
+let timerInterval = null, timerSeconds = 0;
+let gameAnswers = {}, allAnswers = {};
+let myPontuacao = {}; // {playerId: {catIdx: 0/5/10}}
+let allPontuacoes = {};
+let pontsReceived = 0;
+let gameActive = false;
+const LETRAS = 'ABCDEFGHIJLMNOPQRSTUVZ'.split('');
+
+// ============================================================
+// PEER
+// ============================================================
+function initPeer(id) {
+  return new Promise((resolve, reject) => {
+    const p = new Peer(id, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+    p.on('open', pid => { myId = pid; resolve(p); });
+    p.on('error', e => { if (e.type === 'unavailable-id') reject('id-taken'); else reject(e); });
+  });
+}
+
+// ============================================================
+// NAV
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function voltarHome() { location.reload(); }
+function irParaEntrar() {
+  const n = document.getElementById('input-name').value.trim();
+  if (!n) { toast('Digite seu nome primeiro!'); return; }
+  myName = n;
+  showScreen('screen-entrar');
+  setupGuestPeer();
+}
+
+// ============================================================
+// HOST
+// ============================================================
+async function criarSala() {
+  const n = document.getElementById('input-name').value.trim();
+  if (!n) { toast('Digite seu nome primeiro!'); return; }
+  myName = n; isHost = true;
+  const code = gerarCodigo(); roomCode = code;
+  try { peer = await initPeer('ADE-' + code); } catch(e) { toast('Erro ao criar sala.'); return; }
+  jogadores = [{ id: myId, name: myName, score: 0 }];
+  document.getElementById('display-codigo').textContent = code;
+  setDot('dot-lobby','txt-lobby',true);
+  renderCategorias(); renderJogadoresLobby();
+  showScreen('screen-lobby');
+  peer.on('connection', conn => {
+    conn.on('open', () => {
+      guestConns.push(conn);
+      conn.on('data', data => hostReceive(conn, data));
+      conn.on('close', () => {
+        guestConns = guestConns.filter(c => c !== conn);
+        const idx = jogadores.findIndex(j => j.id === conn.peer);
+        if (idx !== -1) { toast(jogadores[idx].name + ' saiu'); jogadores.splice(idx,1); broadcast({ type:'players', jogadores }); renderJogadoresLobby(); document.getElementById('count-jogadores').textContent = jogadores.length; }
+      });
+    });
+  });
+}
+
+function hostReceive(conn, data) {
+  if (data.type === 'join') {
+    if (!jogadores.find(j => j.id === conn.peer)) {
+      jogadores.push({ id: conn.peer, name: data.name, score: 0 });
+      broadcast({ type:'players', jogadores });
+      renderJogadoresLobby();
+      document.getElementById('count-jogadores').textContent = jogadores.length;
+      toast(data.name + ' entrou!');
+    }
+  }
+  if (data.type === 'answers') {
+    allAnswers[conn.peer] = data.answers;
+    if (gameActive) {
+      gameActive = false;
+      allAnswers[myId] = gameAnswers;
+      clearInterval(timerInterval);
+      broadcast({ type:'stop', answers: allAnswers, stopper: data.name || '' });
+      iniciarPontuacao();
+    }
+  }
+  if (data.type === 'pontuacao') {
+    allPontuacoes[conn.peer] = data.pontuacao;
+    pontsReceived++;
+    if (pontsReceived >= jogadores.length - 1) {
+      allPontuacoes[myId] = myPontuacao;
+      processarPontuacao();
+    }
+  }
+}
+
+// ============================================================
+// GUEST
+// ============================================================
+async function setupGuestPeer() {
+  setDot('dot-entrar','txt-entrar',false,'Conectando ao servidor...');
+  try { peer = await initPeer(undefined); setDot('dot-entrar','txt-entrar',true,'Pronto'); } catch(e) { setDot('dot-entrar','txt-entrar',false,'Erro'); }
+}
+
+async function entrarSala() {
+  const code = document.getElementById('input-codigo').value.trim().toUpperCase();
+  if (code.length < 4) { toast('Código inválido'); return; }
+  if (!peer) { toast('Aguarde...'); return; }
+  roomCode = code;
+  hostConn = peer.connect('ADE-' + code, { reliable: true });
+  hostConn.on('open', () => { hostConn.send({ type:'join', name: myName }); showScreen('screen-aguardando'); toast('Conectado!'); });
+  hostConn.on('data', data => guestReceive(data));
+  hostConn.on('error', () => toast('Não foi possível conectar. Verifique o código.'));
+}
+
+function guestReceive(data) {
+  if (data.type === 'players') { jogadores = data.jogadores; renderJogadoresGuest(); }
+  if (data.type === 'start') { config = data.config; currentRound = data.round; currentLetra = data.letra; startGameScreen(); }
+  if (data.type === 'stop') { allAnswers = data.answers; allAnswers[myId] = gameAnswers; gameActive = false; clearInterval(timerInterval); if(data.stopper) toast('STOP! ' + data.stopper + ' terminou!'); iniciarPontuacao(); }
+  if (data.type === 'scores') { jogadores = data.jogadores; currentRound = data.round; mostrarPlacar(data.fim); }
+}
+
+// ============================================================
+// LOBBY
+// ============================================================
+function renderCategorias() {
+  const ul = document.getElementById('lista-cats'); ul.innerHTML = '';
+  config.categorias.forEach((cat, i) => { const li = document.createElement('li'); li.className = 'cat-item'; li.innerHTML = `<span>${cat}</span><button onclick="removerCategoria(${i})">✕</button>`; ul.appendChild(li); });
+}
+function adicionarCategoria() {
+  const inp = document.getElementById('input-nova-cat'); const val = inp.value.trim();
+  if (!val) return; if (config.categorias.length >= 12) { toast('Máximo 12 categorias'); return; }
+  config.categorias.push(val); inp.value = ''; renderCategorias();
+}
+function removerCategoria(i) { if (config.categorias.length <= 2) { toast('Mínimo 2 categorias'); return; } config.categorias.splice(i,1); renderCategorias(); }
+function selecionarRodadas(v) { config.rodadas = v; [1,3,5].forEach(r => document.getElementById('btn-r'+r).classList.toggle('selected', r===v)); }
+function renderJogadoresLobby() {
+  const ul = document.getElementById('lista-jogadores-lobby'); ul.innerHTML = '';
+  jogadores.forEach(j => { const li = document.createElement('li'); li.className = j.id===myId?'me':''; li.innerHTML = `<span class="dot"></span>${j.name}${j.id===myId?'<span class="host-badge">HOST</span>':''}`; ul.appendChild(li); });
+}
+function renderJogadoresGuest() {
+  const ul = document.getElementById('lista-jogadores-guest'); if(!ul) return; ul.innerHTML = '';
+  jogadores.forEach(j => { const li = document.createElement('li'); li.className = j.id===myId?'me':''; li.innerHTML = `<span class="dot"></span>${j.name}${j.id===myId?' (você)':''}`; ul.appendChild(li); });
+  document.getElementById('txt-aguardando').textContent = jogadores.length + ' jogador(es) conectado(s). Aguardando o host iniciar...';
+}
+function iniciarJogo() {
+  if (jogadores.length < 2) { toast('Precisa de pelo menos 2 jogadores!'); return; }
+  jogadores.forEach(j => j.score = 0); currentRound = 1; novaRodada();
+}
+
+// ============================================================
+// JOGO
+// ============================================================
+function novaRodada() {
+  currentLetra = LETRAS[Math.floor(Math.random() * LETRAS.length)];
+  gameAnswers = {}; allAnswers = {}; myPontuacao = {}; allPontuacoes = {}; pontsReceived = 0; gameActive = true;
+  broadcast({ type:'start', config, round: currentRound, letra: currentLetra });
+  startGameScreen();
+}
+
+function startGameScreen() {
+  document.getElementById('game-letra').textContent = currentLetra;
+  document.getElementById('game-rodada').textContent = currentRound + '/' + config.rodadas;
+  document.getElementById('btn-stop').disabled = false;
+  const list = document.getElementById('answers-list'); list.innerHTML = '';
+  gameAnswers = {};
+  config.categorias.forEach((cat, i) => {
+    const li = document.createElement('li'); li.className = 'answer-item';
+    li.innerHTML = `<div class="cat-name">${cat}</div><input type="text" id="ans-${i}" placeholder="${currentLetra}..." autocomplete="off" autocorrect="off" spellcheck="false">`;
+    list.appendChild(li);
+  });
+  timerSeconds = 120;
+  const bar = document.getElementById('timer-bar'); bar.style.width='100%'; bar.style.background='var(--accent)';
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    const pct = (timerSeconds/120)*100; bar.style.width = pct+'%';
+    document.getElementById('game-timer-txt').textContent = timerSeconds+'s';
+    if (timerSeconds<=20) bar.style.background='#e94560';
+    else if (timerSeconds<=60) bar.style.background='#f5a623';
+    if (timerSeconds<=0) { clearInterval(timerInterval); euTerminei(); }
+  }, 1000);
+  showScreen('screen-game');
+  gameActive = true;
+}
+
+function euTerminei() {
+  if (!gameActive) return;
+  document.getElementById('btn-stop').disabled = true;
+  config.categorias.forEach((_,i) => { const inp = document.getElementById('ans-'+i); gameAnswers[i] = inp ? inp.value.trim() : ''; });
+  gameActive = false; clearInterval(timerInterval);
+  if (isHost) {
+    allAnswers[myId] = gameAnswers;
+    broadcast({ type:'stop', answers: allAnswers, stopper: myName });
+    iniciarPontuacao();
+  } else {
+    hostConn.send({ type:'answers', answers: gameAnswers, name: myName });
+    toast('Aguardando os outros...');
+  }
+}
+
+// ============================================================
+// PONTUAÇÃO — cada jogador digita 0, 5 ou 10 pra cada resposta
+// ============================================================
+function iniciarPontuacao() {
+  const content = document.getElementById('pontuacao-content'); content.innerHTML = '';
+  myPontuacao = {};
+
+  config.categorias.forEach((cat, catIdx) => {
+    const block = document.createElement('div'); block.className = 'pts-cat-block';
+    block.innerHTML = `<div class="pts-cat-name">${cat}</div>`;
+
+    jogadores.forEach(j => {
+      const ans = (allAnswers[j.id] || {})[catIdx] || '';
+      const isMe = j.id === myId;
+      if (!myPontuacao[j.id]) myPontuacao[j.id] = {};
+      myPontuacao[j.id][catIdx] = ans ? 10 : 0; // default: tem resposta = 10, vazio = 0
+
+      const row = document.createElement('div'); row.className = 'pts-player-row';
+      const key = j.id + '_' + catIdx;
+      row.innerHTML = `
+        <div class="pts-player-name ${isMe?'me':''}">${isMe?'Você':j.name}</div>
+        <div class="pts-answer-text ${!ans?'empty':''}">${ans || '(vazio)'}</div>
+        <div class="pts-input-wrap" id="chips-${key}">
+          <button class="pts-chip ${!ans?'active-0':''}" onclick="setPts('${j.id}',${catIdx},0,'${key}')">0</button>
+          <button class="pts-chip ${ans?'':''}${ans?' active-10':''}" onclick="setPts('${j.id}',${catIdx},5,'${key}')">5</button>
+          <button class="pts-chip" onclick="setPts('${j.id}',${catIdx},10,'${key}')">10</button>
+        </div>`;
+      block.appendChild(row);
+    });
+
+    content.appendChild(block);
+  });
+
+  // Resetar chips corretamente
+  jogadores.forEach(j => {
+    config.categorias.forEach((_, catIdx) => {
+      const key = j.id + '_' + catIdx;
+      const val = myPontuacao[j.id][catIdx];
+      atualizarChips(key, val);
+    });
+  });
+
+  document.getElementById('btn-confirmar-pts').style.display = 'block';
+  document.getElementById('waiting-pts').style.display = 'none';
+  showScreen('screen-pontuacao');
+}
+
+function setPts(playerId, catIdx, val, key) {
+  if (!myPontuacao[playerId]) myPontuacao[playerId] = {};
+  myPontuacao[playerId][catIdx] = val;
+  atualizarChips(key, val);
+}
+
+function atualizarChips(key, val) {
+  const wrap = document.getElementById('chips-' + key); if (!wrap) return;
+  const btns = wrap.querySelectorAll('.pts-chip');
+  btns[0].className = 'pts-chip' + (val===0?' active-0':'');
+  btns[1].className = 'pts-chip' + (val===5?' active-5':'');
+  btns[2].className = 'pts-chip' + (val===10?' active-10':'');
+}
+
+function confirmarPontuacao() {
+  document.getElementById('btn-confirmar-pts').style.display = 'none';
+  document.getElementById('waiting-pts').style.display = 'flex';
+  if (isHost) {
+    allPontuacoes[myId] = myPontuacao; pontsReceived++;
+    if (pontsReceived >= jogadores.length) processarPontuacao();
+  } else {
+    hostConn.send({ type:'pontuacao', pontuacao: myPontuacao });
+  }
+}
+
+// ============================================================
+// PROCESSAR PONTUAÇÃO — soma o que cada um deu pra cada jogador
+// ============================================================
+function processarPontuacao() {
+  // Para cada jogador, soma os pontos que TODOS os outros deram a ele (média não, soma direta)
+  // Na verdade: usa a média dos pontos dados por cada votante
+  jogadores.forEach(j => {
+    let totalPts = 0;
+    let voters = 0;
+    Object.entries(allPontuacoes).forEach(([voterId, votes]) => {
+      if (voterId === j.id) return; // não conta voto de si mesmo
+      voters++;
+      config.categorias.forEach((_, catIdx) => {
+        const pts = (votes[j.id] || {})[catIdx];
+        if (pts !== undefined) totalPts += pts;
+      });
+    });
+    // Se só tem 1 votante ou nenhum, usa direto; se vários, usa a média por categoria
+    // Simplificado: divide pelo número de votantes e multiplica por 1 (consenso médio)
+    if (voters > 1) {
+      // Cada categoria vale a média arredondada pro mais próximo (0, 5 ou 10)
+      let roundPts = 0;
+      config.categorias.forEach((_, catIdx) => {
+        let soma = 0, count = 0;
+        Object.entries(allPontuacoes).forEach(([voterId, votes]) => {
+          if (voterId === j.id) return;
+          const p = (votes[j.id] || {})[catIdx];
+          if (p !== undefined) { soma += p; count++; }
+        });
+        if (count > 0) {
+          const media = soma / count;
+          // arredonda pro mais próximo: 0, 5 ou 10
+          if (media >= 7.5) roundPts += 10;
+          else if (media >= 2.5) roundPts += 5;
+          else roundPts += 0;
+        }
+      });
+      j.score += roundPts;
+    } else {
+      j.score += totalPts;
+    }
+  });
+
+  const fim = currentRound >= config.rodadas;
+  broadcast({ type:'scores', jogadores, round: currentRound, fim });
+  mostrarPlacar(fim);
+}
+
+function mostrarPlacar(fim) {
+  const sorted = [...jogadores].sort((a,b) => b.score - a.score);
+  const winner = sorted[0];
+  const winnerArea = document.getElementById('winner-area');
+  const title = document.getElementById('score-title');
+  if (fim) {
+    winnerArea.innerHTML = `<div class="winner-banner"><div class="trophy">🏆</div><h2>${winner.name} venceu!</h2><p>${winner.score} pontos no total</p></div>`;
+    title.textContent = 'Placar final';
+  } else {
+    winnerArea.innerHTML = '';
+    title.textContent = `Placar — rodada ${currentRound} de ${config.rodadas}`;
+  }
+  const list = document.getElementById('score-list'); list.innerHTML = '';
+  const medals = ['🥇','🥈','🥉'];
+  sorted.forEach((j,i) => {
+    const div = document.createElement('div'); div.className = 'score-item'+(i===0?' first':'');
+    div.innerHTML = `<div class="score-rank">${medals[i]||(i+1)}</div><div class="score-name">${j.name}${j.id===myId?' <span style="font-size:.75rem;color:var(--muted)">(você)</span>':''}</div><div class="score-pts">${j.score}<span> pts</span></div>`;
+    list.appendChild(div);
+  });
+  const actions = document.getElementById('score-actions');
+  if (fim) {
+    actions.innerHTML = isHost
+      ? `<button class="btn btn-green" onclick="jogarNovamente()">🔄 Jogar novamente</button><button class="btn btn-secondary" style="margin-top:10px;" onclick="voltarHome()">🏠 Sair</button>`
+      : `<button class="btn btn-secondary" onclick="voltarHome()">🏠 Sair</button>`;
+  } else {
+    actions.innerHTML = isHost
+      ? `<button class="btn btn-primary" onclick="proximaRodada()">▶ Próxima rodada</button>`
+      : `<p style="text-align:center;color:var(--muted);font-size:.9rem;">Aguardando o host iniciar a próxima rodada...</p>`;
+  }
+  showScreen('screen-score');
+}
+
+function proximaRodada() { currentRound++; novaRodada(); }
+function jogarNovamente() { jogadores.forEach(j => j.score=0); currentRound=1; novaRodada(); }
+
+// ============================================================
+// UTILS
+// ============================================================
+function broadcast(data) { guestConns.forEach(c => { try { c.send(data); } catch(e){} }); }
+function gerarCodigo() { const c='ABCDEFGHJKLMNPQRSTUVWXYZ'; return Array.from({length:4},()=>c[Math.floor(Math.random()*c.length)]).join(''); }
+function copiarCodigo() { const code=document.getElementById('display-codigo').textContent; navigator.clipboard.writeText(code).then(()=>toast('Código copiado!')).catch(()=>toast('Código: '+code)); }
+function setDot(dotId,txtId,ok,msg) { const d=document.getElementById(dotId),t=document.getElementById(txtId); if(d)d.className='conn-dot '+(ok?'ok':'connecting'); if(t)t.textContent=msg||(ok?'Conectado':'Conectando...'); }
+let toastTimeout;
+function toast(msg) { const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimeout); toastTimeout=setTimeout(()=>el.classList.remove('show'),2800); }
+document.getElementById('input-nova-cat').addEventListener('keydown',e=>{ if(e.key==='Enter') adicionarCategoria(); });
+document.getElementById('input-codigo').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperCase(); });
+</script>
+</body>
+</html>
